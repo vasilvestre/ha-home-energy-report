@@ -259,8 +259,6 @@ def build_report(
     notes.append({"code": "grid_daily_only"})
     if avg_price is not None:
         notes.append({"code": "device_cost_estimate"})
-    if not devices:
-        notes.append({"code": "no_devices"})
 
     device_reports: list[dict[str, Any]] = []
     for device in devices:
@@ -272,6 +270,8 @@ def build_report(
         device_cost = device_kwh * avg_price if avg_price is not None else None
         first_day = min(daily) if daily else None
         days_with_data = sum(1 for day in days if day in daily)
+        if days_with_data == 0 and hourly_days == 0:
+            continue
         if first_day is not None and first_day > start.date():
             notes.append(
                 {
@@ -301,6 +301,8 @@ def build_report(
             }
         )
 
+    if not device_reports:
+        notes.append({"code": "no_devices"})
     device_reports.sort(key=lambda item: item["kwh"] or 0, reverse=True)
     tracked_kwh = sum(item["kwh"] or 0 for item in device_reports)
     untracked_kwh = kwh - tracked_kwh

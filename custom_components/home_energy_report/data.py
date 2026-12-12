@@ -11,6 +11,7 @@ from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.statistics import statistics_during_period
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .report import build_report, month_end, month_start, shift_month
@@ -109,10 +110,15 @@ async def _async_fetch(
     return {stat_id: [dict(row) for row in rows] for stat_id, rows in result.items()}
 
 
-def _device_name(hass: HomeAssistant, stat_id: str) -> str:
+def _device_name(
+    hass: HomeAssistant, registry: er.EntityRegistry, stat_id: str
+) -> str:
     state = hass.states.get(stat_id)
     if state is not None:
         return state.name
+    entry = registry.async_get(stat_id)
+    if entry is not None:
+        return entry.name or entry.original_name or stat_id
     return stat_id
 
 
@@ -152,10 +158,11 @@ async def async_build_report(hass: HomeAssistant, month: str) -> dict[str, Any]:
     else:
         cost_rows = []
 
+    registry = er.async_get(hass)
     devices = [
         {
             "id": stat_id,
-            "name": _device_name(hass, stat_id),
+            "name": _device_name(hass, registry, stat_id),
             "daily_rows": daily.get(stat_id, []),
             "hourly_rows": hourly.get(stat_id, []),
         }

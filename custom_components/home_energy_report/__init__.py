@@ -213,7 +213,7 @@ async def _async_notify(hass: HomeAssistant, report: dict[str, Any], path) -> No
 
 async def _async_initial_generate(hass: HomeAssistant) -> None:
     """Generate the previous month once recorder statistics are ready."""
-    await asyncio.sleep(20)
+    await asyncio.sleep(60)
     if not hass.data.get(DOMAIN, {}).get("entry"):
         return
     month = previous_month(dt_util.now())
