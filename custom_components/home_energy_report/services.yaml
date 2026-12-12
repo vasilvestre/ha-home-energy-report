@@ -1,0 +1,24 @@
+generate:
+  name: Generate report
+  description: Build the monthly report, store it, and write its PDF.
+  fields:
+    month:
+      name: Month
+      description: Month in YYYY-MM format. Defaults to the previous month.
+      example: "2026-11"
+      selector:
+        text:
+
+backfill:
+  name: Backfill reports
+  description: Generate the last N monthly reports and PDFs.
+  fields:
+    months:
+      name: Months
+      description: Number of months to generate, from 1 to 36.
+      default: 12
+      selector:
+        number:
+          min: 1
+          max: 36
+          mode: box

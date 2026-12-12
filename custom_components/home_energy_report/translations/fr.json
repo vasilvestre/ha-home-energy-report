@@ -1,0 +1,46 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Home Energy Report",
+        "description": "Ajoute un rapport énergie mensuel dans la barre latérale et un export PDF. L'Energy dashboard doit contenir une source réseau."
+      }
+    },
+    "abort": {
+      "single_instance": "Home Energy Report est déjà configuré."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options de Home Energy Report",
+        "description": "Choisis où envoyer le résumé mensuel. Laisse vide pour une notification persistante.",
+        "data": {
+          "notify_service": "Service de notification"
+        }
+      }
+    }
+  },
+  "services": {
+    "generate": {
+      "name": "Générer le rapport",
+      "description": "Construit le rapport mensuel, le stocke et écrit son PDF.",
+      "fields": {
+        "month": {
+          "name": "Mois",
+          "description": "Mois au format AAAA-MM. Par défaut, le mois précédent."
+        }
+      }
+    },
+    "backfill": {
+      "name": "Générer l'historique",
+      "description": "Génère les N derniers rapports mensuels et leurs PDF.",
+      "fields": {
+        "months": {
+          "name": "Mois",
+          "description": "Nombre de mois à générer, de 1 à 36."
+        }
+      }
+    }
+  }
+}

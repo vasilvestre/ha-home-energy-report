@@ -1,0 +1,17 @@
+[project]
+name = "ha-home-energy-report"
+version = "0.1.0"
+description = "Home Assistant integration: monthly energy report panel and PDF"
+requires-python = ">=3.14"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]

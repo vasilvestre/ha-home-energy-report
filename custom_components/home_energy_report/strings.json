@@ -1,0 +1,46 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Home Energy Report",
+        "description": "Adds a monthly energy report to the sidebar and a PDF export. The Energy dashboard must have a grid source."
+      }
+    },
+    "abort": {
+      "single_instance": "Home Energy Report is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Energy Report options",
+        "description": "Choose where the monthly summary is sent. Leave empty for a persistent notification.",
+        "data": {
+          "notify_service": "Notification service"
+        }
+      }
+    }
+  },
+  "services": {
+    "generate": {
+      "name": "Generate report",
+      "description": "Build the monthly report, store it, and write its PDF.",
+      "fields": {
+        "month": {
+          "name": "Month",
+          "description": "Month in YYYY-MM format. Defaults to the previous month."
+        }
+      }
+    },
+    "backfill": {
+      "name": "Backfill reports",
+      "description": "Generate the last N monthly reports and PDFs.",
+      "fields": {
+        "months": {
+          "name": "Months",
+          "description": "Number of months to generate, from 1 to 36."
+        }
+      }
+    }
+  }
+}

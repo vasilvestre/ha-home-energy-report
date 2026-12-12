@@ -1,0 +1,14 @@
+{
+  "domain": "home_energy_report",
+  "name": "Home Energy Report",
+  "codeowners": ["@vasilvestre"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "panel_custom", "recorder"],
+  "after_dependencies": ["energy"],
+  "documentation": "https://github.com/vasilvestre/ha-home-energy-report",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/vasilvestre/ha-home-energy-report/issues",
+  "requirements": ["fpdf2==2.9.0"],
+  "version": "0.1.0"
+}
