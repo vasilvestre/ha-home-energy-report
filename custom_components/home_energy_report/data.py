@@ -51,10 +51,14 @@ async def async_get_sources(hass: HomeAssistant) -> EnergySources:
             "No grid source in the Energy dashboard. Add your Linky meter first."
         )
 
-    flows = grid.get("flow_from") or []
-    if isinstance(flows, dict):
-        flows = [flows]
-    flow = next((item for item in flows if item.get("stat_energy_from")), None)
+    if grid.get("stat_energy_from"):
+        # HA 2026.12 exposes the grid flow flattened on the source.
+        flow = grid
+    else:
+        flows = grid.get("flow_from") or []
+        if isinstance(flows, dict):
+            flows = [flows]
+        flow = next((item for item in flows if item.get("stat_energy_from")), None)
     if flow is None:
         raise HomeAssistantError("The grid source has no consumption statistic.")
 
