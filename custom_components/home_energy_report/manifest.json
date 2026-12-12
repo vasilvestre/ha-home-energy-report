@@ -2,6 +2,7 @@
   "domain": "home_energy_report",
   "name": "Home Energy Report",
   "after_dependencies": ["energy"],
+  "categories": ["energy"],
   "codeowners": ["@vasilvestre"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "panel_custom", "recorder"],
