@@ -20,7 +20,7 @@ def _report_dir(hass: HomeAssistant) -> Path:
 
 def _pdf_dir(hass: HomeAssistant) -> Path:
     share = Path(SHARE_DIR)
-    if Path("/share").is_dir():
+    if share.is_dir():
         return share
     return _report_dir(hass) / "pdf"
 

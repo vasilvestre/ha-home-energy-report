@@ -1,5 +1,8 @@
 # Home Energy Report
 
+[![Validate](https://github.com/vasilvestre/ha-home-energy-report/actions/workflows/validate.yml/badge.svg)](https://github.com/vasilvestre/ha-home-energy-report/actions/workflows/validate.yml)
+[![Release](https://img.shields.io/github/v/release/vasilvestre/ha-home-energy-report)](https://github.com/vasilvestre/ha-home-energy-report/releases)
+
 Monthly energy report for Home Assistant. It adds an **Energy** panel to the
 sidebar and writes a PDF every month.
 
@@ -102,14 +105,16 @@ draw the charts. This keeps every architecture working, including aarch64.
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install fpdf2==2.9.0 pytest ruff
+.venv/bin/pip install -r requirements_test.txt
 .venv/bin/pytest
 .venv/bin/ruff check .
 ```
 
-The aggregation code in `report.py` is pure Python and tested without a Home
-Assistant instance. `tests/conftest.py` loads the integration package without
-running its Home Assistant imports.
+The suite has unit tests for the pure aggregation and rendering code, and
+functional tests that load the integration in a Home Assistant test instance.
+The functional tests use an in-memory recorder and skip the frontend
+dependencies, which the test harness does not ship. CI runs `hassfest` and the
+HACS validation in addition to the tests.
 
 ## License
 

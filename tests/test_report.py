@@ -6,7 +6,14 @@ from datetime import datetime
 
 from helpers import TZ, daily, hourly, make_report
 
-from custom_components.home_energy_report.report import rows_to_daily
+from custom_components.home_energy_report.report import (
+    hourly_stats,
+    month_days,
+    month_end,
+    month_start,
+    previous_month,
+    rows_to_daily,
+)
 
 
 def test_month_totals_and_devices() -> None:
@@ -91,3 +98,57 @@ def test_flat_counter_is_flagged() -> None:
     assert device["days_with_data"] == 30
     assert device["active_days"] == 1
     assert any(note["code"] == "device_flat" for note in report["notes"])
+
+
+def test_empty_grid_marks_every_day_missing() -> None:
+    report = make_report(grid_energy_rows=[], grid_cost_rows=[], devices=[])
+    assert report["grid"]["kwh"] == 0
+    assert report["grid"]["cost"] is None
+    assert report["grid"]["avg_price"] is None
+    assert report["grid"]["missing_days"] == 30
+    assert any(note["code"] == "grid_missing_days" for note in report["notes"])
+    assert any(note["code"] == "no_devices" for note in report["notes"])
+    assert not any(note["code"] == "device_cost_estimate" for note in report["notes"])
+
+
+def test_missing_cost_statistic() -> None:
+    report = make_report(grid_cost_rows=[])
+    assert report["grid"]["cost"] is None
+    assert report["grid"]["avg_price"] is None
+    assert report["devices"][0]["cost"] is None
+    assert report["untracked"]["cost"] is None
+    assert not any(note["code"] == "device_cost_estimate" for note in report["notes"])
+
+
+def test_device_total_exceeds_grid() -> None:
+    report = make_report(
+        grid_energy_rows=daily(2026, 11, 0.1),
+        grid_cost_rows=daily(2026, 11, 0.02),
+    )
+    assert report["untracked"]["kwh"] < 0
+    assert any(note["code"] == "device_sum_exceeds_grid" for note in report["notes"])
+
+
+def test_hourly_stats_ignore_other_months_and_clamp_negative() -> None:
+    rows = [
+        {"start": datetime(2026, 11, 2, 0, tzinfo=TZ).timestamp(), "change": 0.5},
+        {"start": datetime(2026, 10, 31, 23, tzinfo=TZ).timestamp(), "change": 9.0},
+        {"start": datetime(2026, 11, 2, 1, tzinfo=TZ).timestamp(), "change": -2.0},
+    ]
+    heatmap, profile, days = hourly_stats(
+        rows, TZ, month_start("2026-11", TZ), month_end("2026-11", TZ)
+    )
+    assert days == 1
+    assert heatmap[0][0] == 0.5
+    assert profile[0] == 0.5
+    assert heatmap[0][1] == 0.0
+    assert profile[23] is None
+
+
+def test_previous_month_crosses_year() -> None:
+    assert previous_month(datetime(2026, 1, 15, tzinfo=TZ)) == "2025-12"
+
+
+def test_month_days_handles_february() -> None:
+    assert len(month_days("2024-02", TZ)) == 29
+    assert len(month_days("2026-02", TZ)) == 28
