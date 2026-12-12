@@ -200,6 +200,16 @@ def describe_notes(report: dict[str, Any], lang: str) -> list[str]:
                     "the profile and heatmap are empty.",
                 )
             )
+        elif code == "device_flat":
+            lines.append(
+                t(
+                    lang,
+                    f"{note.get('name')} : compteur inchangé sur "
+                    f"{note.get('days', 0)} jour(s), données possiblement incomplètes.",
+                    f"{note.get('name')}: meter unchanged for "
+                    f"{note.get('days', 0)} day(s), data may be incomplete.",
+                )
+            )
         elif code == "device_sum_exceeds_grid":
             lines.append(
                 t(

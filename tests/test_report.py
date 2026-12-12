@@ -72,3 +72,22 @@ def test_device_started_mid_month() -> None:
     )
     assert any(note["code"] == "device_started" for note in report["notes"])
     assert report["devices"][0]["days_with_data"] == 1
+
+
+def test_flat_counter_is_flagged() -> None:
+    rows = daily(2026, 11, 0.0, days=29)
+    rows.append({"start": datetime(2026, 11, 30, tzinfo=TZ).timestamp(), "change": 1.0})
+    report = make_report(
+        devices=[
+            {
+                "id": "sensor.a",
+                "name": "PC",
+                "daily_rows": rows,
+                "hourly_rows": hourly(10),
+            }
+        ]
+    )
+    device = report["devices"][0]
+    assert device["days_with_data"] == 30
+    assert device["active_days"] == 1
+    assert any(note["code"] == "device_flat" for note in report["notes"])

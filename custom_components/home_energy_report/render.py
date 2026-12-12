@@ -182,7 +182,7 @@ def render_html(
             f"<td>{fmt_money(device['cost'], currency, lang)}</td>"
             f"<td>{fmt_num(device['share_pct'], lang)} %</td>"
             f"<td>{fmt_kwh(device['prev_kwh'], lang)}</td>"
-            f"<td>{device['days_with_data']}/{len(grid['days'])}</td></tr>"
+            f"<td>{device.get('active_days', device.get('days_with_data', 0))}/{len(grid['days'])}</td></tr>"
             for device in devices
         )
         table = f"""
@@ -195,7 +195,7 @@ def render_html(
               <th>{t(lang, "Coût estimé", "Estimated cost")}</th>
               <th>{t(lang, "Part", "Share")}</th>
               <th>{t(lang, "Mois précédent", "Previous month")}</th>
-              <th>{t(lang, "Jours", "Days")}</th>
+              <th>{t(lang, "Jours actifs", "Active days")}</th>
             </tr></thead>
             <tbody>{rows}</tbody>
           </table></div>

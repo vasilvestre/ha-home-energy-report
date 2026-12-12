@@ -155,7 +155,7 @@ def _devices_page(pdf: _Report, report: dict[str, Any], lang: str) -> None:
         t(lang, "Coût", "Cost"),
         t(lang, "Part", "Share"),
         t(lang, "Mois préc.", "Prev. month"),
-        t(lang, "Jours", "Days"),
+        t(lang, "Actifs", "Active"),
     )
     pdf.set_font("DejaVu", "B", 8)
     pdf.set_fill_color(232, 240, 254)
@@ -180,7 +180,7 @@ def _devices_page(pdf: _Report, report: dict[str, Any], lang: str) -> None:
             fmt_money(device["cost"], currency, lang),
             share,
             fmt_num(device["prev_kwh"], lang, 1),
-            str(device["days_with_data"]),
+            str(device.get("active_days", device.get("days_with_data", 0))),
         )
         aligns = ("L", "R", "R", "R", "R", "R")
         for width, value, align in zip(widths, cells, aligns, strict=True):

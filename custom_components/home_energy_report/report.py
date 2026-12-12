@@ -270,6 +270,7 @@ def build_report(
         device_cost = device_kwh * avg_price if avg_price is not None else None
         first_day = min(daily) if daily else None
         days_with_data = sum(1 for day in days if day in daily)
+        active_days = sum(1 for day in days if (daily.get(day) or 0) > 0)
         if days_with_data == 0 and hourly_days == 0:
             continue
         if first_day is not None and first_day > start.date():
@@ -284,6 +285,15 @@ def build_report(
             notes.append(
                 {"code": "device_no_hourly", "name": device.get("name", device["id"])}
             )
+        if days_with_data - active_days >= 7:
+            notes.append(
+                {
+                    "code": "device_flat",
+                    "name": device.get("name", device["id"]),
+                    "days": days_with_data - active_days,
+                }
+            )
+
         device_reports.append(
             {
                 "id": device["id"],
@@ -294,6 +304,7 @@ def build_report(
                 "prev_kwh": _round(_month_value(daily, prev_month, tz)),
                 "last_year_kwh": _round(_month_value(daily, last_year, tz)),
                 "days_with_data": days_with_data,
+                "active_days": active_days,
                 "hourly_days": hourly_days,
                 "resets": device_resets,
                 "heatmap": heatmap,
