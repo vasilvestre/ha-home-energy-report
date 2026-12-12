@@ -1,10 +1,10 @@
 {
   "domain": "home_energy_report",
   "name": "Home Energy Report",
+  "after_dependencies": ["energy"],
   "codeowners": ["@vasilvestre"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "panel_custom", "recorder"],
-  "after_dependencies": ["energy"],
   "documentation": "https://github.com/vasilvestre/ha-home-energy-report",
   "integration_type": "service",
   "iot_class": "calculated",
