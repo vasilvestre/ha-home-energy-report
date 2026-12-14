@@ -116,7 +116,7 @@ def _generated(value: str) -> str:
 def render_html(
     report: dict[str, Any],
     lang: str,
-    months: list[str],
+    month_urls: dict[str, str],
     pdf_url: str,
 ) -> str:
     """Render a standalone HTML report with embedded charts."""
@@ -130,9 +130,9 @@ def render_html(
     month_text = month_label(month, lang)
 
     options = "".join(
-        f'<option value="{esc(item)}"{" selected" if item == month else ""}>'
+        f'<option value="{esc(url)}"{" selected" if item == month else ""}>'
         f"{esc(month_label(item, lang))}</option>"
-        for item in months
+        for item, url in month_urls.items()
     )
 
     delta = grid["delta_pct"]
@@ -252,7 +252,7 @@ def render_html(
   </div>
   <div class="actions">
     <select aria-label="{esc(t(lang, "Choisir le mois", "Choose month"))}"
-      onchange="location.search='?month='+this.value">{options}</select>
+      onchange="location.href=this.value">{options}</select>
     <a class="button" href="{esc(pdf_url)}">PDF</a>
   </div>
 </header>

@@ -29,8 +29,9 @@ from custom_components.home_energy_report import (  # noqa: E402
 from custom_components.home_energy_report.const import (  # noqa: E402
     CONF_NOTIFY_SERVICE,
     PANEL_URL_PATH,
-    REPORT_VIEW,
+    PANEL_VIEW,
 )
+from custom_components.home_energy_report.views import PanelView  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -269,5 +270,15 @@ async def test_panel_registration_uses_an_authenticated_iframe(hass) -> None:
     register.assert_awaited_once()
     kwargs = register.await_args.kwargs
     assert kwargs["frontend_url_path"] == PANEL_URL_PATH
-    assert kwargs["module_url"] == REPORT_VIEW
+    assert kwargs["module_url"] == PANEL_VIEW
     assert kwargs["embed_iframe"] is True
+
+
+async def test_panel_module_is_public_and_embeds_report(hass) -> None:
+    view = PanelView()
+    assert view.requires_auth is False
+    response = await view.get(None)
+    body = response.body.decode()
+    assert response.content_type == "application/javascript"
+    assert 'customElements.define("home-energy-report"' in body
+    assert "auth/sign_path" in body

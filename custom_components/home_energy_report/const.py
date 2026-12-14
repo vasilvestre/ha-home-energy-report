@@ -9,6 +9,7 @@ PANEL_ICON = "mdi:lightning-bolt"
 VIEW_BASE = "/home_energy_report"
 REPORT_VIEW = f"{VIEW_BASE}/report"
 PDF_VIEW = f"{VIEW_BASE}/pdf"
+PANEL_VIEW = f"{VIEW_BASE}/panel.js"
 
 STORAGE_DIR = "home_energy_report"
 SHARE_DIR = "/share/home_energy_report"

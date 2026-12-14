@@ -17,14 +17,16 @@ def test_html_report() -> None:
     body = render_html(
         report,
         "fr",
-        ["2026-11"],
-        "/home_energy_report/pdf/2026-11",
+        {"2026-11": "/home_energy_report/report?month=2026-11&authSig=x"},
+        "/home_energy_report/pdf/2026-11?authSig=y",
     )
     assert body.startswith("<!doctype html>")
     assert 'lang="fr"' in body
     assert "Rapport énergie" in body
     assert "300,0 kWh" in body
     assert "PDF" in body
+    assert 'location.href=this.value' in body
+    assert "month=2026-11&amp;authSig=x" in body
 
 
 def test_pdf_report() -> None:
@@ -52,8 +54,8 @@ def test_html_shows_active_days_and_flat_note() -> None:
     body = render_html(
         _flat_report(),
         "fr",
-        ["2026-11"],
-        "/home_energy_report/pdf/2026-11",
+        {"2026-11": "/home_energy_report/report?month=2026-11&authSig=x"},
+        "/home_energy_report/pdf/2026-11?authSig=y",
     )
     assert "Jours actifs" in body
     assert "1/30" in body

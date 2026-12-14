@@ -24,13 +24,13 @@ from .const import (
     MAX_MONTHS_BACK,
     PANEL_ICON,
     PANEL_URL_PATH,
-    REPORT_VIEW,
+    PANEL_VIEW,
 )
 from .data import async_build_report
 from .report import previous_month, shift_month
 from .store import async_load_report, async_save_report, async_write_pdf
 from .text import fmt_kwh, fmt_money, month_label, t
-from .views import PdfView, ReportView
+from .views import PanelView, PdfView, ReportView
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -58,6 +58,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     data["entry"] = entry
 
     if not data.get("views_registered"):
+        hass.http.register_view(PanelView())
         hass.http.register_view(ReportView())
         hass.http.register_view(PdfView())
         data["views_registered"] = True
@@ -97,7 +98,7 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         webcomponent_name="home-energy-report",
         sidebar_title="Énergie" if _lang(hass) == "fr" else "Energy",
         sidebar_icon=PANEL_ICON,
-        module_url=REPORT_VIEW,
+        module_url=PANEL_VIEW,
         embed_iframe=True,
         require_admin=False,
     )

@@ -4,18 +4,36 @@ from __future__ import annotations
 
 import logging
 import re
+from datetime import timedelta
+from pathlib import Path
 
 from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
+from homeassistant.components.http.auth import async_sign_path
 from homeassistant.util import dt as dt_util
 
-from .const import PDF_VIEW, REPORT_VIEW
+from .const import PANEL_VIEW, PDF_VIEW, REPORT_VIEW
 from .report import previous_month
 from .store import async_load_report, list_months, pdf_path
 
 _LOGGER = logging.getLogger(__name__)
 
 MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+SIGNED_LINK_TTL = timedelta(days=1)
+_PANEL_JS = Path(__file__).with_name("panel.js").read_text(encoding="utf-8")
+
+
+class PanelView(HomeAssistantView):
+    """Serve the JavaScript module that defines the panel element."""
+
+    url = PANEL_VIEW
+    name = "api:home_energy_report:panel"
+    requires_auth = False
+
+    async def get(self, request: web.Request) -> web.Response:
+        return web.Response(
+            text=_PANEL_JS, content_type="application/javascript", charset="utf-8"
+        )
 
 
 def _lang(hass) -> str:
@@ -54,9 +72,15 @@ class ReportView(HomeAssistantView):
         months = list_months(hass)
         if month not in months:
             months.insert(0, month)
-        pdf_url = f"{PDF_VIEW}/{month}"
+        month_urls = {
+            item: async_sign_path(
+                hass, f"{REPORT_VIEW}?month={item}", SIGNED_LINK_TTL
+            )
+            for item in months
+        }
+        pdf_url = async_sign_path(hass, f"{PDF_VIEW}/{month}", SIGNED_LINK_TTL)
         body = await hass.async_add_executor_job(
-            render_html, report, _lang(hass), months, pdf_url
+            render_html, report, _lang(hass), month_urls, pdf_url
         )
         return web.Response(text=body, content_type="text/html", charset="utf-8")
 
