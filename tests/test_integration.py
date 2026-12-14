@@ -31,7 +31,11 @@ from custom_components.home_energy_report.const import (  # noqa: E402
     PANEL_URL_PATH,
     PANEL_VIEW,
 )
-from custom_components.home_energy_report.views import PanelView  # noqa: E402
+from custom_components.home_energy_report.views import (  # noqa: E402
+    PanelView,
+    PdfView,
+    ReportView,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -282,3 +286,35 @@ async def test_panel_module_is_public_and_embeds_report(hass) -> None:
     assert response.content_type == "application/javascript"
     assert 'customElements.define("home-energy-report"' in body
     assert "auth/sign_path" in body
+
+
+async def test_report_view_reads_hass_from_request(hass) -> None:
+    request = SimpleNamespace(app={"hass": hass}, query={"month": "2026-11"})
+    with (
+        patch(
+            "custom_components.home_energy_report.views.async_load_report",
+            AsyncMock(return_value=make_report()),
+        ),
+        patch(
+            "custom_components.home_energy_report.views.async_sign_path",
+            side_effect=lambda _hass, path, _ttl: path,
+        ),
+    ):
+        response = await ReportView().get(request)
+
+    assert response.status == 200
+    assert response.content_type == "text/html"
+    assert response.body.decode().startswith("<!doctype html>")
+
+
+async def test_pdf_view_reads_hass_from_request(hass, tmp_path) -> None:
+    pdf = tmp_path / "2026-11.pdf"
+    pdf.write_bytes(b"%PDF-test")
+    request = SimpleNamespace(app={"hass": hass})
+    with patch(
+        "custom_components.home_energy_report.views.pdf_path", return_value=pdf
+    ):
+        response = await PdfView().get(request, "2026-11")
+
+    assert response.status == 200
+    assert response.body == b"%PDF-test"

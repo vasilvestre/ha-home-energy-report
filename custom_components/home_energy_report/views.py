@@ -48,7 +48,7 @@ class ReportView(HomeAssistantView):
     requires_auth = True
 
     async def get(self, request: web.Request) -> web.Response:
-        hass = self.hass
+        hass = request.app["hass"]
         month = request.query.get("month")
         if not month or not MONTH_RE.match(month):
             month = previous_month(dt_util.now())
@@ -96,7 +96,7 @@ class PdfView(HomeAssistantView):
         if not MONTH_RE.match(month):
             raise web.HTTPBadRequest(text="Invalid month, expected YYYY-MM")
 
-        hass = self.hass
+        hass = request.app["hass"]
         path = pdf_path(hass, month)
         if not path.exists():
             from . import async_generate
