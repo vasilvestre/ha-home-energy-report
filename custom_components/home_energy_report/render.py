@@ -209,8 +209,8 @@ def render_html(
         )
         hourly = f"""
         <section class="card">
-          <h2>{t(lang, "Profils et heatmaps horaires", "Hourly profiles and heatmaps")}</h2>
-          <img class="chart" alt="" src="{_img(charts.png_profiles(report, lang))}">
+          <img class="chart" alt="{esc(t(lang, "Profil horaire moyen", "Average hourly profile"))}"
+            src="{_img(charts.png_profiles(report, lang))}">
           <div class="heatmaps" style="margin-top:12px">{heatmaps}</div>
         </section>
         """
@@ -260,12 +260,12 @@ def render_html(
   {cards}
   {comparisons}
   <section class="card">
-    <h2>{t(lang, "Jour par jour", "Day by day")}</h2>
-    <img class="chart" alt="" src="{_img(charts.png_daily(report, lang))}">
+    <img class="chart" alt="{esc(t(lang, "Jour par jour", "Day by day"))}"
+      src="{_img(charts.png_daily(report, lang))}">
   </section>
   <section class="card">
-    <h2>{t(lang, "Tendance sur 13 mois", "13-month trend")}</h2>
-    <img class="chart" alt="" src="{_img(charts.png_months(report, lang))}">
+    <img class="chart" alt="{esc(t(lang, "Tendance sur 13 mois", "13-month trend"))}"
+      src="{_img(charts.png_months(report, lang))}">
   </section>
   {table}
   {untracked_html}

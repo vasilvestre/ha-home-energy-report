@@ -37,6 +37,9 @@ PALETTE = (
 )
 
 
+SCALE = 2  # Retina screens upscale a 1x PNG and make text and lines blurry.
+
+
 def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     path = FONT_DIR / ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf")
     try:
@@ -45,12 +48,61 @@ def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.I
         return ImageFont.load_default()
 
 
+class _ScaledDraw:
+    """Multiply shape coordinates and widths by SCALE."""
+
+    def __init__(self, draw: ImageDraw.ImageDraw, scale: int) -> None:
+        self._draw = draw
+        self._scale = scale
+
+    def _scale_points(self, xy):
+        if xy and isinstance(xy[0], (tuple, list)):
+            return [(x * self._scale, y * self._scale) for x, y in xy]
+        return [value * self._scale for value in xy]
+
+    def line(self, points, fill=None, width=1, joint=None) -> None:
+        self._draw.line(
+            self._scale_points(points),
+            fill=fill,
+            width=width * self._scale,
+            joint=joint,
+        )
+
+    def rectangle(self, xy, fill=None, outline=None, width=1) -> None:
+        self._draw.rectangle(
+            self._scale_points(xy),
+            fill=fill,
+            outline=outline,
+            width=width * self._scale,
+        )
+
+    def ellipse(self, xy, fill=None, outline=None, width=1) -> None:
+        self._draw.ellipse(
+            self._scale_points(xy),
+            fill=fill,
+            outline=outline,
+            width=width * self._scale,
+        )
+
+    def rounded_rectangle(
+        self, xy, radius=0, fill=None, outline=None, width=1
+    ) -> None:
+        self._draw.rounded_rectangle(
+            self._scale_points(xy),
+            radius=radius * self._scale,
+            fill=fill,
+            outline=outline,
+            width=width * self._scale,
+        )
+
+
 class _Chart:
     def __init__(self, width: int = WIDTH, height: int = HEIGHT) -> None:
         self.width = width
         self.height = height
-        self.img = Image.new("RGB", (width, height), "white")
-        self.draw = ImageDraw.Draw(self.img)
+        self.img = Image.new("RGB", (width * SCALE, height * SCALE), "white")
+        self._draw = ImageDraw.Draw(self.img)
+        self.draw = _ScaledDraw(self._draw, SCALE)
 
     def text(
         self,
@@ -61,11 +113,18 @@ class _Chart:
         bold: bool = False,
         anchor: str = "la",
     ) -> None:
-        self.draw.text(xy, value, font=_font(size, bold), fill=color, anchor=anchor)
+        x, y = xy
+        self._draw.text(
+            (x * SCALE, y * SCALE),
+            value,
+            font=_font(size * SCALE, bold),
+            fill=color,
+            anchor=anchor,
+        )
 
     def width_of(self, value: str, size: int = 14, bold: bool = False) -> int:
-        box = self.draw.textbbox((0, 0), value, font=_font(size, bold))
-        return box[2] - box[0]
+        box = self._draw.textbbox((0, 0), value, font=_font(size * SCALE, bold))
+        return (box[2] - box[0]) // SCALE
 
     def png(self) -> bytes:
         buffer = io.BytesIO()
@@ -102,7 +161,7 @@ def _frame(
     chart: _Chart,
     title: str,
     subtitle: str | None = None,
-    right_margin: int = 90,
+    right_margin: int = 30,
 ) -> tuple[float, float, float, float]:
     chart.text((24, 16), title, 24, INK, bold=True)
     if subtitle:
@@ -121,12 +180,22 @@ def _y_axis(
     lang: str,
 ) -> None:
     left, top, right, bottom = plot
-    digits = 0 if maximum >= 10 else 1
+    step = maximum / 4 if maximum else 0
+    digits = max(0, math.ceil(-math.log10(step))) if step > 0 else 0
     for index in range(5):
         value = maximum * index / 4
         y = bottom - (bottom - top) * index / 4
         chart.draw.line([(left, y), (right, y)], fill=GRID, width=1)
         chart.text((left - 10, y), fmt_num(value, lang, digits), 13, MUTED, anchor="rm")
+
+
+def _price_varies(values: list[float], costs: list[float | None]) -> bool:
+    prices = [
+        cost / value
+        for value, cost in zip(values, costs, strict=False)
+        if cost is not None and value > 0
+    ]
+    return len(prices) > 1 and max(prices) > min(prices) * 1.2
 
 
 def _legend(chart: _Chart, lang: str, report: dict[str, Any]) -> None:
@@ -138,20 +207,57 @@ def _legend(chart: _Chart, lang: str, report: dict[str, Any]) -> None:
     chart.text((x + 98, 56), symbol, 13, MUTED, anchor="lm")
 
 
+def _cost_overlay(
+    chart: _Chart,
+    plot: tuple[float, float, float, float],
+    costs: list[float | None],
+    lang: str,
+    radius: float = 3.0,
+) -> None:
+    left, top, right, bottom = plot
+    cost_max = _nice_max(max((cost for cost in costs if cost is not None), default=0.0))
+    step = cost_max / 4
+    digits = max(0, math.ceil(-math.log10(step))) if step > 0 else 0
+    for index in range(5):
+        y = bottom - (bottom - top) * index / 4
+        chart.text(
+            (right + 10, y),
+            fmt_num(cost_max * index / 4, lang, digits),
+            13,
+            ORANGE,
+            anchor="lm",
+        )
+    count = max(1, len(costs))
+    slot = (right - left) / count
+    previous: tuple[float, float] | None = None
+    for index, cost in enumerate(costs):
+        if cost is None:
+            previous = None
+            continue
+        x = left + slot * index + slot / 2
+        y = bottom - (bottom - top) * (cost / cost_max)
+        if previous is not None:
+            chart.draw.line([previous, (x, y)], fill=ORANGE, width=3)
+        chart.draw.ellipse([x - radius, y - radius, x + radius, y + radius], fill=ORANGE)
+        previous = (x, y)
+
+
 def _daily(report: dict[str, Any], lang: str) -> _Chart:
     chart = _Chart()
+    days = report["grid"].get("days", [])
+    values = [day.get("kwh") or 0.0 for day in days]
+    costs = [day.get("cost") for day in days]
+    show_cost = _price_varies(values, costs)
     plot = _frame(
         chart,
         t(lang, "Consommation journalière", "Daily consumption"),
         month_label(report["month"], lang),
+        right_margin=90 if show_cost else 30,
     )
-    _legend(chart, lang, report)
+    if show_cost:
+        _legend(chart, lang, report)
     left, top, right, bottom = plot
-    days = report["grid"].get("days", [])
-    values = [day.get("kwh") or 0.0 for day in days]
-    costs = [day.get("cost") for day in days]
     maximum = _nice_max(max(values, default=0.0))
-    cost_max = _nice_max(max((cost for cost in costs if cost is not None), default=0.0))
     _y_axis(chart, plot, maximum, lang)
 
     count = max(1, len(values))
@@ -167,38 +273,31 @@ def _daily(report: dict[str, Any], lang: str) -> _Chart:
         x = left + slot * index + slot / 2
         chart.text((x, bottom + 10), str(index + 1), 12, MUTED, anchor="ma")
 
-    for index in range(5):
-        y = bottom - (bottom - top) * index / 4
-        chart.text((right + 10, y), fmt_num(cost_max * index / 4, lang, 0), 13, ORANGE, anchor="lm")
-
-    previous: tuple[float, float] | None = None
-    for index, cost in enumerate(costs):
-        if cost is None:
-            previous = None
-            continue
-        x = left + slot * index + slot / 2
-        y = bottom - (bottom - top) * (cost / cost_max)
-        if previous is not None:
-            chart.draw.line([previous, (x, y)], fill=ORANGE, width=3)
-        chart.draw.ellipse([x - 3, y - 3, x + 3, y + 3], fill=ORANGE)
-        previous = (x, y)
+    if show_cost:
+        _cost_overlay(chart, plot, costs, lang)
     return chart
 
 
 def _months(report: dict[str, Any], lang: str) -> _Chart:
     chart = _Chart()
-    plot = _frame(
-        chart,
-        t(lang, "13 derniers mois", "Last 13 months"),
-        t(lang, "kWh et coût par mois", "kWh and cost per month"),
-    )
-    _legend(chart, lang, report)
-    left, top, right, bottom = plot
     months = report.get("months", [])
     values = [item.get("kwh") or 0.0 for item in months]
     costs = [item.get("cost") for item in months]
+    show_cost = _price_varies(values, costs)
+    plot = _frame(
+        chart,
+        t(lang, "13 derniers mois", "Last 13 months"),
+        t(
+            lang,
+            "kWh et coût par mois" if show_cost else "kWh par mois",
+            "kWh and cost per month" if show_cost else "kWh per month",
+        ),
+        right_margin=90 if show_cost else 30,
+    )
+    if show_cost:
+        _legend(chart, lang, report)
+    left, top, right, bottom = plot
     maximum = _nice_max(max(values, default=0.0))
-    cost_max = _nice_max(max((cost for cost in costs if cost is not None), default=0.0))
     _y_axis(chart, plot, maximum, lang)
 
     count = max(1, len(values))
@@ -211,21 +310,8 @@ def _months(report: dict[str, Any], lang: str) -> _Chart:
         label = month_label(months[index]["month"], lang, short=True)
         chart.text((x, bottom + 10), label, 11, MUTED, anchor="ma")
 
-    for index in range(5):
-        y = bottom - (bottom - top) * index / 4
-        chart.text((right + 10, y), fmt_num(cost_max * index / 4, lang, 0), 13, ORANGE, anchor="lm")
-
-    previous: tuple[float, float] | None = None
-    for index, cost in enumerate(costs):
-        if cost is None:
-            previous = None
-            continue
-        x = left + slot * index + slot / 2
-        y = bottom - (bottom - top) * (cost / cost_max)
-        if previous is not None:
-            chart.draw.line([previous, (x, y)], fill=ORANGE, width=3)
-        chart.draw.ellipse([x - 4, y - 4, x + 4, y + 4], fill=ORANGE)
-        previous = (x, y)
+    if show_cost:
+        _cost_overlay(chart, plot, costs, lang, radius=4.0)
     return chart
 
 
