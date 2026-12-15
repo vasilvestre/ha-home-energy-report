@@ -276,6 +276,8 @@ async def test_panel_registration_uses_an_authenticated_iframe(hass) -> None:
     assert kwargs["frontend_url_path"] == PANEL_URL_PATH
     assert kwargs["module_url"] == PANEL_VIEW
     assert kwargs["embed_iframe"] is True
+    assert kwargs["sidebar_title"] == "Energy report"
+    assert kwargs["sidebar_icon"] == "mdi:file-chart-outline"
 
 
 async def test_panel_module_is_public_and_embeds_report(hass) -> None:

@@ -3,8 +3,8 @@
 [![Validate](https://github.com/vasilvestre/ha-home-energy-report/actions/workflows/validate.yml/badge.svg)](https://github.com/vasilvestre/ha-home-energy-report/actions/workflows/validate.yml)
 [![Release](https://img.shields.io/github/v/release/vasilvestre/ha-home-energy-report)](https://github.com/vasilvestre/ha-home-energy-report/releases)
 
-Monthly energy report for Home Assistant. It adds an **Energy** panel to the
-sidebar and writes a PDF every month.
+Monthly energy report for Home Assistant. It adds an **Energy report** panel to
+the sidebar and writes a PDF every month.
 
 The report shows:
 
@@ -30,7 +30,7 @@ meter and your smart plugs there first.
    `https://github.com/vasilvestre/ha-home-energy-report`.
 3. Install **Home Energy Report** and restart Home Assistant.
 4. Add the integration from **Settings > Devices & services**.
-5. Open the **Energy** panel in the sidebar.
+5. Open the **Energy report** panel in the sidebar.
 
 The integration generates the previous month at setup and then on the first day
 of each month at 06:00.

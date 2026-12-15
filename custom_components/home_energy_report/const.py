@@ -5,7 +5,7 @@ NAME = "Home Energy Report"
 VERSION = "0.1.0"
 
 PANEL_URL_PATH = "energy-report"
-PANEL_ICON = "mdi:lightning-bolt"
+PANEL_ICON = "mdi:file-chart-outline"
 VIEW_BASE = "/home_energy_report"
 REPORT_VIEW = f"{VIEW_BASE}/report"
 PDF_VIEW = f"{VIEW_BASE}/pdf"

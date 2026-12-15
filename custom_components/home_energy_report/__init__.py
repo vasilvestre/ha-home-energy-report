@@ -96,7 +96,7 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         hass,
         frontend_url_path=PANEL_URL_PATH,
         webcomponent_name="home-energy-report",
-        sidebar_title="Énergie" if _lang(hass) == "fr" else "Energy",
+        sidebar_title="Rapport énergie" if _lang(hass) == "fr" else "Energy report",
         sidebar_icon=PANEL_ICON,
         module_url=PANEL_VIEW,
         embed_iframe=True,
