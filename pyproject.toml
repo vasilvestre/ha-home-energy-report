@@ -1,6 +1,6 @@
 [project]
 name = "ha-home-energy-report"
-version = "0.1.5"
+version = "0.1.6"
 description = "Home Assistant integration: monthly energy report panel and PDF"
 requires-python = ">=3.14"
 
