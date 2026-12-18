@@ -69,7 +69,7 @@ class ReportView(HomeAssistantView):
 
         from .render import render_html
 
-        months = list_months(hass)
+        months = await hass.async_add_executor_job(list_months, hass)
         if month not in months:
             months.insert(0, month)
         month_urls = {
@@ -97,8 +97,8 @@ class PdfView(HomeAssistantView):
             raise web.HTTPBadRequest(text="Invalid month, expected YYYY-MM")
 
         hass = request.app["hass"]
-        path = pdf_path(hass, month)
-        if not path.exists():
+        path = await hass.async_add_executor_job(pdf_path, hass, month)
+        if not await hass.async_add_executor_job(path.exists):
             from . import async_generate
 
             try:
@@ -106,6 +106,7 @@ class PdfView(HomeAssistantView):
             except Exception as err:  # noqa: BLE001
                 _LOGGER.exception("Cannot generate PDF %s", month)
                 raise web.HTTPInternalServerError(text=str(err)) from err
+            path = await hass.async_add_executor_job(pdf_path, hass, month)
 
         data = await hass.async_add_executor_job(path.read_bytes)
         return web.Response(

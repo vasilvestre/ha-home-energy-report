@@ -65,16 +65,15 @@ async def async_save_report(hass: HomeAssistant, report: dict[str, Any]) -> None
 
 
 async def async_write_pdf(hass: HomeAssistant, month: str, data: bytes) -> Path:
-    path = pdf_path(hass, month)
-
-    def _write() -> None:
+    def _write() -> Path:
+        path = pdf_path(hass, month)
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_suffix(".pdf.tmp")
         temporary.write_bytes(data)
         temporary.replace(path)
+        return path
 
-    await hass.async_add_executor_job(_write)
-    return path
+    return await hass.async_add_executor_job(_write)
 
 
 def list_months(hass: HomeAssistant) -> list[str]:
